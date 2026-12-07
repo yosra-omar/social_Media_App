@@ -1,3 +1,4 @@
+import { Types } from "mongoose";
 
 
 export interface ILoginResponse {
@@ -5,6 +6,9 @@ export interface ILoginResponse {
     access_token:string
 }
 
-export interface ISignupResponse  extends ILoginResponse{
-    username : string
+export interface ISignupResponse {
+  id: Types.ObjectId;
+  username: string;
+  email: string;
+  createdAt?: Date |undefined;
 }

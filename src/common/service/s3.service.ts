@@ -259,11 +259,12 @@ export class S3Service {
      }:{
          Bucket?:string,
            prefix :string,
-     }):Promise<DeleteObjectsCommandOutput>{
+     }):Promise<DeleteObjectsCommandOutput|null>{
 
         const result = await this.listFolderDir({Bucket,prefix});
-        const Keys = result.Contents?.map(ele => {return {Key :ele.Key}}) as {Key :string}[]
-
+      //  const Keys = result.Contents?.map(ele => {return {Key :ele.Key}}) as {Key :string}[]
+      const Keys = (result.Contents ?? []).filter((ele) => ele.Key).map((ele) => ({ Key: ele.Key as string }));
+        if (Keys.length === 0) return null;
        return await this.deleteAssets({Bucket , Keys})
      }  
 

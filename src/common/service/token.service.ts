@@ -58,8 +58,7 @@ export class TokenService {
     }
 
     async detectSignatureLevel (level : RoleEnum ) : Promise<{accessSignature: string , refreshSignature: string }>{
-
-    let signatureLevel : {accessSignature: string , refreshSignature: string };
+     let signatureLevel : {accessSignature: string , refreshSignature: string };
     switch (level) {
         case RoleEnum.ADMIN:
         signatureLevel = {accessSignature : SYSTEM_ACCESS_TOKEN_SECURITY_KEY , refreshSignature  : SYSTEM_REFRESH_TOKEN_SECURITY_KEY};
@@ -74,6 +73,11 @@ export class TokenService {
     async decodeToken (token:string ,tokenType = TokenTypeEnum.access):Promise<{user: HydratedDocument<IUser> , decoded : JwtPayload}>{
        const decoded = jwt.decode(token) as JwtPayload;
        console.log({decoded});
+
+    const payload = decoded as JwtPayload;
+
+    console.log("AUD:", payload.aud);
+    console.log("SUB:", payload.sub);
         if(!decoded?.aud?.length){
         throw new  BadRequestException("missing token audience");
         }
@@ -114,6 +118,7 @@ export class TokenService {
     async  createLoginCredentials (user:HydratedDocument<IUser>,issuer:string){
         const jwtid= randomUUID()
         const {accessSignature,refreshSignature} =await this.detectSignatureLevel(user.role as RoleEnum)
+ 
         const access_token = await this.generateToken({
             payload: {sub :user._id},
             secret: accessSignature,
@@ -125,7 +130,7 @@ export class TokenService {
              jwtid
         }
     });
-            
+          console.log("TOKEN PAYLOAD:", jwt.decode(access_token));  
       const refresh_token = await this.generateToken({
             payload: {sub :user._id},
             secret:  refreshSignature,

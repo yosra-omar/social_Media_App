@@ -5,7 +5,8 @@ import { generalValidationFields } from "../../common/validation"
  export const LoginSchema = {
     body : z.strictObject({
          email: generalValidationFields.email,
-        password: generalValidationFields.password
+        password: generalValidationFields.password,
+        FCM:z.string().optional()
      })
 }
 

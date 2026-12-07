@@ -6,8 +6,6 @@ import { PORT } from "./config/config.service"
 import connectionDB from "./DB/connection.db"
 import { redisService, s3Service } from "./common/service"
 import cors from "cors"
-import { UserRepository } from "./DB/repository"
-import { Types } from "mongoose"
  import { pipeline } from 'node:stream/promises';
 import { successResponse } from "./common/response"
  
@@ -18,10 +16,13 @@ const bootstrap = async():Promise<void>=>{
     app.use(cors(), express.json())
     app.use("/auth" , authRouter)
     app.use("/user",userRouter)
+ //   app.use("/post",postRouter)
 
     app.get("/",(req:Request , res:Response , next:NextFunction)=>{  
         res.status(200).json({Message  : "hello from my Social Media App 😊😊"})
     })
+
+
     app.get("/uploads/*path", async (req: Request, res: Response, next: NextFunction) => {
   try {
     const {download ,fileName} = req.query; 
@@ -56,31 +57,12 @@ const bootstrap = async():Promise<void>=>{
  
 });
      
-     app.use('/*dummy' ,  (req:Request , res:Response , next:NextFunction)=>{  
+     app.use('/*dummy' ,  (req:Request , res:Response ,  next:NextFunction)=>{  
         res.status(400).json({Message  : "Not Found "})
     })
     await redisService.connectRedis()
     await connectionDB()
-    
-    try {
-        const userRepository = new UserRepository()
-        const user = await userRepository.deleteOne({filter:{
-            _id:Types.ObjectId.createFromHexString("6b06c72255edeef32bcc5149"),
-          //  gender:GenderEnum.MALE,
-            paranoid:  false,
-        }
-        // update:{
-        //    gender:GenderEnum.FEMALE,
-        //    deletedAt : new Date()
-        // }
-    })
-        console.log(user);
-        
-    } catch (error) {
-        console.log(error);
-        
-    }
-
+   
      app.use(globalErrorHandler)
     app.listen(PORT, ()=>{
         console.log(`Server is running on port 3000 🎉`);

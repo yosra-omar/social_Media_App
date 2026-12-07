@@ -10,4 +10,37 @@ export const generalValidationFields=  {
     age:z.number(),
     otp:z.string().regex(/^[0-9]{6}$/, "OTP must be 6 digits"),
     idToken: z.string() ,
+    file:function(mimetype:string[]){
+          return z.strictObject(
+                {
+                fieldname: z.string(),
+                originalname: z.string(),
+                encoding:z.string(),
+                mimetype:  z.enum(mimetype),
+                buffer:z.any().optional(),   
+                path: z.string().optional(),
+                size: z.number()
+                }
+        ).superRefine((args , ctx)=>{
+            if (!args.buffer && !args.path) {
+                ctx.addIssue({
+                    code:"custom" ,
+                    message:"Buffer id Required ❌" ,
+                    path :['buffer']
+                })
+            }
+        })
+    }
+
+
 }
+
+export const paginationValidationSchema = {
+    query:z.strictObject({
+        page:z.coerce.number().optional(),
+         size:z.coerce.number().optional(),
+         search:z.string().optional()
+    })
+}
+
+export type PaginateDto = z.infer<typeof paginationValidationSchema.query>

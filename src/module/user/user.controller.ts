@@ -7,25 +7,37 @@ import { authentication, authorizationation } from "../../middleware";
 import { endPoint } from "./user.authorization";
 import { StorageApproachEnum, TokenTypeEnum } from "../../common/enums";
 import { cloudFileUpload, fileFieldValidation } from "../../common/utils/multer";
+import { HydratedDocument } from "mongoose";
+import { IUser } from "../../common/interfaces";
    
 const userRouter = Router();
  
- 
-userRouter.get("/",
-    authentication(),
-    authorizationation(endPoint.Profile),
-     async(req:Request , res:Response , next:NextFunction)=>{
-   const data =  await userService.Profile(req.user)
-    
-   return successResponse({res,data})
-}
-)
+userRouter.get("/profile/:id",
+  authentication(),
+   authorizationation(endPoint.Profile),
+  async (req: Request, res: Response) => {
+    const data = await userService.profile(req.user!, req.params.id as unknown as string);
+    return successResponse({ res, data });
+  }
+);
 
- userRouter.patch("/profile-image",
-    authentication(),
+userRouter.patch('/profile-image' ,
+   authentication(TokenTypeEnum.access),
+   authorizationation(endPoint.Profile),
+    cloudFileUpload({
+        storageApproach :StorageApproachEnum.MEMORY ,
+        validation:fileFieldValidation.image
+    }).single("attachment") ,
+    async(req:Request , res:Response , next:NextFunction)=>{
+    console.log("FILE:", req.file);
 
+    const data = await userService.profileImage(req.file as Express.Multer.File , req.user as HydratedDocument<IUser>);    return successResponse({res , data})
+})
+
+ userRouter.patch("/profile-image-with-presigned",
+    authentication(),
  async(req:Request , res:Response , next:NextFunction)=>{
-      const credentials = await userService.profileImage( req.body ,req.user);
+      const credentials = await userService.profileImageWithPreSignedLink( req.body ,req.user);
     successResponse({res ,data: credentials})
  })
 

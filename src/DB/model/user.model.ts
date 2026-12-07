@@ -1,4 +1,4 @@
-import { HydratedDocument, model, models, Schema } from "mongoose";
+import { HydratedDocument, model, models, Schema, Types } from "mongoose";
 import { GenderEnum, ProviderEnum, RoleEnum } from "../../common/enums";
 import { IUser } from "../../common/interfaces";
 import { BadRequestException } from "../../common/exception";
@@ -9,15 +9,17 @@ const userSchema = new Schema<IUser>({
     lastName : {type : String , required: true } ,
     slug:{type:String ,required:true },
     email: {type : String , required: true  , unique: true } ,
-    password: {type : String , required:function (this) {
+    password: {type : String,select: false  , required:function (this) {
        return this.provider == ProviderEnum.SYSTEM
     }},
 
     DOB: {type : Date , required: false } ,
     phone :  {type : String } ,
 
+    friends:[{type :Types.ObjectId ,ref:"User"}],
+
     gender:{type :String, enum:GenderEnum , default:GenderEnum.MALE},
-     role:{type :String, enum: RoleEnum , default: RoleEnum.USER},
+    role: {type: String, enum: RoleEnum,default: RoleEnum.USER},
      provider:{type :String, enum: ProviderEnum , default: ProviderEnum.SYSTEM},
 
      profileImage: {type : String , required: false },
@@ -29,7 +31,14 @@ const userSchema = new Schema<IUser>({
 },{
    timestamps:true,
    toObject:{virtuals:true},
-   toJSON:{virtuals:true},
+toJSON: {
+  virtuals: true,
+  transform(doc, ret: Record<string, any>) {
+    delete ret.__v;
+    delete ret.password;
+     return ret;
+  }
+},
    strict:true,
    strictQuery:true
 })
@@ -68,16 +77,6 @@ userSchema.pre("save",async function(this: HydratedDocument<IUser> & { wasNew:bo
         }
 })
 
-userSchema.pre("save", function () {
-    if (
-        this.isModified("firstName") ||this.isModified("lastName")
-    ) {
-        this.username =
-            `${this.firstName} ${this.lastName}`;
-    }
-
-});
-
 userSchema.post("save",function (){
     console.log("post", this);
     
@@ -110,14 +109,17 @@ userSchema.pre(["updateOne", "findOneAndUpdate"], function(){
 })
  
 
-userSchema.pre(["deleteOne", "findOneAndDelete"], function(){
-      const { force, ...query }  = this.getQuery()
-     if (query.force === false) {
-      this.setQuery(query);
-     }else{
-         this.setQuery({...query , deletedAt:{$exists :  true}})
-     }
-})
+userSchema.pre(["deleteOne", "findOneAndDelete"], function () {
+  const { force, ...query } = this.getQuery();
+
+  if (force === true) {
+    // حذف نهائي: امسح من غير شرط إضافي
+    this.setQuery(query);
+  } else {
+    // الحذف العادي: بس اللي اتعملها soft delete
+    this.setQuery({ ...query, deletedAt: { $exists: true } });
+  }
+});  
 
 
 

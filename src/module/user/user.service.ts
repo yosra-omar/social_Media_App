@@ -1,9 +1,9 @@
 import { HydratedDocument } from "mongoose";
 import { redisService, RedisService, s3Service, S3Service, TokenService } from "../../common/service";
  import { IUser } from "../../common/interfaces";
-import { LogoutEnum, StorageApproachEnum, UploadApproachEnum } from "../../common/enums";
+import { LogoutEnum, RoleEnum, StorageApproachEnum, UploadApproachEnum } from "../../common/enums";
 import { ACCESS_TOKEN_EXPIRES_IN, REFRESH_TOKEN_EXPIRES_IN } from "../../config/config.service";
-import { ConflictException, NotFoundException } from "../../common/exception";
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from "../../common/exception";
 import { UserRepository } from "../../DB/repository";
  
  
@@ -19,11 +19,31 @@ export class  UserService {
         this.s3 = s3Service
      }
 
-     public async Profile (user:HydratedDocument<IUser>){
-      return user;
-   } 
+    public async profile(user: HydratedDocument<IUser>, id: string) {
+  if (user._id.toString() !== id && user.role !== RoleEnum.ADMIN) {
+    throw new ForbiddenException("You are not allowed to view this profile");
+  }
+  const account = await this.userRepository.findOne({ filter: { _id: id } });
+  if (!account) throw new NotFoundException("User not found");
+  return account;
+}
    
-   public async profileImage ({ContentType ,Originalname}:{ContentType:string ,Originalname:string},user:HydratedDocument<IUser>):Promise<{user:IUser , url:string}>{
+      async profileImage(file: Express.Multer.File, user: HydratedDocument<IUser>) {
+         if (!file) {
+            throw new BadRequestException("Profile image is required");
+         }
+    const {Key}= await this.s3.uploadLargeAsset({
+        file,
+        path: `Users/${user._id.toString()}/profile`,
+        storageApproach:StorageApproachEnum.DISK
+    });
+ 
+    user.profileImage = Key as string
+    await user.save();
+    return user.profileImage;
+}
+
+   public async profileImageWithPreSignedLink ({ContentType ,Originalname}:{ContentType:string ,Originalname:string},user:HydratedDocument<IUser>):Promise<{user:IUser , url:string}>{
      const oldPic = user.profileImage
       const {Key , url}  = await this.s3.createPreSignedUploadLink({
          ContentType , 
@@ -65,7 +85,6 @@ export class  UserService {
       return  { urls} ;
     }
 
-
      public async  rotateToken(user:HydratedDocument<IUser>,{ sub ,jti ,iat  }:{iat:number , jti:string , sub:string },issuer:string) {
            const expiredAt = (iat + ACCESS_TOKEN_EXPIRES_IN) * 1000;
 
@@ -102,11 +121,11 @@ export class  UserService {
   async deleteProfile(user :HydratedDocument<IUser>){
    console.log("deleting user id:", user._id);
 
-    const account = await this.userRepository.deleteOne({filter: {_id : user._id , force: true} })
-    if(!account.deletedCount){
+    const account = await this.userRepository.deleteOne({filter: {_id : user._id,force: true  } })
+  if (account.deletedCount === 0) {
       throw new NotFoundException("inValid account")
     }
-    await this.s3.deleteFolderByPrefix({prefix:`users/${user._id.toString()}`})
+    await this.s3.deleteFolderByPrefix({prefix:`Users/${user._id.toString()}`})
 
     return  account;
    }

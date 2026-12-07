@@ -85,6 +85,7 @@ export class DataBaseRepository<IRowDoc> {
        options?: QueryOptions<IRowDoc> | null | undefined
     }):Promise< any>{
          const doc = this.model.findOne(filter , projection)
+         doc.select("+password");
          if(options?.lean) doc.lean(options.lean)
          if(options?.populate) doc.populate(options.populate as PopulateOptions[])
          return await doc.exec()  
@@ -103,6 +104,39 @@ export class DataBaseRepository<IRowDoc> {
          if(options?.lean) doc.lean(options.lean)
          if(options?.populate) doc.populate(options.populate as PopulateOptions[])
          return await doc.exec()  
+    }
+
+    async paginate({
+        filter = {},
+        options = {},
+        projection,
+        page = undefined,
+        size = 5
+    }: {
+        filter?:QueryFilter<IRowDoc>,
+        options?: QueryOptions<IRowDoc> & {skip?:number , limit?:number },
+        projection?:ProjectionType<IRowDoc> | null | undefined,
+        page?: string | number |  undefined ,
+        size?: string | number |  undefined,
+    }):Promise<any> {
+
+        let count = 0
+        if (Number(page) > 0 ) {
+            page = parseInt(page as string)
+            size = parseInt(size as string)
+            options.skip = (page -1 ) * size
+            options.limit =  size
+            count = await this.model.countDocuments(filter)
+        }
+
+        const docs = await this.find({projection , filter: filter || {} , options });
+
+        return {
+        docs,
+        currentPage : Number(page)  ,
+        pageSize : page ? Number(size) : undefined ,
+        pages: page ? Math.ceil(count / Number(size)) : undefined
+        }
     }
 
 
@@ -211,9 +245,10 @@ export class DataBaseRepository<IRowDoc> {
     }
 
   async deleteOne({ filter }: { filter: QueryFilter<IRowDoc> & { force?: boolean } }): Promise<DeleteResult> {
-              console.log("filter:", filter, "result:",  await this.model.deleteOne(filter ) );
-
-      return  await this.model.deleteOne(filter )
+ 
+      const result=  await this.model.deleteOne(filter );
+      console.log("filter:", filter, "result:", result);
+        return result;
     }
 
     async deleteMany ({
