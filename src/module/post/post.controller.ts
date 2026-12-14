@@ -1,45 +1,66 @@
-// import { Router } from "express";
-// import type { Request , Response , NextFunction } from 'express'
-//  import { successResponse } from "../../common/response";
-// import { authentication, validation } from "../../middleware";
-// import { cloudFileUpload, fileFieldValidation } from "../../common/utils/multer";
-// import *as validators from "./post.validation";
-// import postService from "./post.service";
-// import { PaginateDto, paginationValidationSchema } from "../../common/validation";
+import { Router } from "express";
+import type { Request , Response , NextFunction } from 'express'
+ import { successResponse } from "../../common/response";
+import { authentication, validation } from "../../middleware";
+import { cloudFileUpload, fileFieldValidation } from "../../common/utils/multer";
+import *as validators from "./post.validation";
+import postService from "./post.service";
+import { PaginateDto, paginationValidationSchema } from "../../common/validation";
+import { ReactPostParamsDto, ReactPostQueryDto, UpdatePostBodyDto, UpdatePostParamsDto } from "./post.dto";
+import { commentRouter } from "../comment";
        
-// const postRouter = Router();
- 
+const postRouter = Router();
+postRouter.use("/:postId/comment" , commentRouter)
   
-// postRouter.post("/create",
-//     authentication(),
-//     cloudFileUpload({validation:fileFieldValidation.image}).array("attachments" , 2),
-//     validation(validators.createPost),
-//       async(req:Request , res:Response , next:NextFunction):Promise<Response>=>{
-//    const data =  await  postService.createPost({...req.body , files:req.files}, req.user)
+postRouter.post("/create",
+    authentication(),
+    cloudFileUpload({validation:fileFieldValidation.image}).array("attachments" , 2),
+    validation(validators.createPost),
+      async(req:Request , res:Response , next:NextFunction):Promise<Response>=>{
+   const data =  await  postService.createPost({...req.body , files:req.files}, req.user)
     
-//    return successResponse({res,status:201 , data})
-// }
-// )
+   return successResponse({res,status:201 , data})
+}
+)
 
-// postRouter.get("/",
-//     authentication(),
-//     validation(paginationValidationSchema),
-//        async(req:Request , res:Response , next:NextFunction):Promise<Response>=>{
-//   // const data =  await  postService.postList(req.query as PaginateDto ,req.user)
+postRouter.get("/",
+    authentication(),
+    validation(paginationValidationSchema),
+       async(req:Request , res:Response , next:NextFunction):Promise<Response>=>{
+   const data =  await  postService.postList(req.query as PaginateDto ,req.user)
     
-//    return successResponse({res})
-// }
-// )
+   return successResponse({res , data})
+}
+)
 
-// // postRouter.delete("/",
-// //     authentication(),
-// //       async(req:Request , res:Response , next:NextFunction)=>{
-// //    const  data =  await userService.deleteProfile(req.user)
+
+postRouter.patch("/:postId",
+    authentication(),
+   cloudFileUpload({validation:fileFieldValidation.image}).array("attachments" , 2),
+    validation(validators.updatePost),
+       async(req:Request , res:Response , next:NextFunction):Promise<Response>=>{
+   const data =  await  postService.updatePost(req.params as UpdatePostParamsDto ,req.body as UpdatePostBodyDto   ,req.user)
     
-// //    return successResponse({res,  data})
-// // }
-// // )
+   return successResponse({res , data})
+}
+)
 
+postRouter.patch("/:postId/react",
+    authentication(),
+    validation(validators.reactPost),
+       async(req:Request , res:Response , next:NextFunction):Promise<Response>=>{
+   const data =  await  postService.postReact(req.params as ReactPostParamsDto ,req.query as unknown as ReactPostQueryDto ,req.user)
+    
+   return successResponse({res , data})
+})
 
+postRouter.get("/:postId/reacts",
+    authentication(),
+    validation(validators.reactPost),
+       async(req:Request , res:Response , next:NextFunction):Promise<Response>=>{
+   const data =  await  postService.GetPostReact(req.params as ReactPostParamsDto ,req.query as PaginateDto ,req.user)
+    
+   return successResponse({res , data})
+})
 
-// export default postRouter
+export default postRouter

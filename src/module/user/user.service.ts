@@ -1,9 +1,9 @@
 import { HydratedDocument } from "mongoose";
 import { redisService, RedisService, s3Service, S3Service, TokenService } from "../../common/service";
  import { IUser } from "../../common/interfaces";
-import { LogoutEnum, RoleEnum, StorageApproachEnum, UploadApproachEnum } from "../../common/enums";
+import { LogoutEnum, StorageApproachEnum, UploadApproachEnum } from "../../common/enums";
 import { ACCESS_TOKEN_EXPIRES_IN, REFRESH_TOKEN_EXPIRES_IN } from "../../config/config.service";
-import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from "../../common/exception";
+import { BadRequestException, ConflictException, NotFoundException } from "../../common/exception";
 import { UserRepository } from "../../DB/repository";
  
  
@@ -19,13 +19,9 @@ export class  UserService {
         this.s3 = s3Service
      }
 
-    public async profile(user: HydratedDocument<IUser>, id: string) {
-  if (user._id.toString() !== id && user.role !== RoleEnum.ADMIN) {
-    throw new ForbiddenException("You are not allowed to view this profile");
-  }
-  const account = await this.userRepository.findOne({ filter: { _id: id } });
-  if (!account) throw new NotFoundException("User not found");
-  return account;
+    public async profile(user: HydratedDocument<IUser> ):Promise<IUser>{
+      const  data = await this.userRepository.findOne({options :{populate:{path:"friends"}}}) as HydratedDocument<IUser>
+  return   data.toJSON();
 }
    
       async profileImage(file: Express.Multer.File, user: HydratedDocument<IUser>) {
@@ -119,8 +115,7 @@ export class  UserService {
    }
 
   async deleteProfile(user :HydratedDocument<IUser>){
-   console.log("deleting user id:", user._id);
-
+ 
     const account = await this.userRepository.deleteOne({filter: {_id : user._id,force: true  } })
   if (account.deletedCount === 0) {
       throw new NotFoundException("inValid account")

@@ -3,7 +3,7 @@ import type { Request , Response , NextFunction } from 'express'
  import { successResponse } from "../../common/response";
   // import { ILoginResponse } from "../auth/auth.entity";
  import userService from "./user.service";
-import { authentication, authorizationation } from "../../middleware";
+import { authentication, authorization } from "../../middleware";
 import { endPoint } from "./user.authorization";
 import { StorageApproachEnum, TokenTypeEnum } from "../../common/enums";
 import { cloudFileUpload, fileFieldValidation } from "../../common/utils/multer";
@@ -12,18 +12,18 @@ import { IUser } from "../../common/interfaces";
    
 const userRouter = Router();
  
-userRouter.get("/profile/:id",
+userRouter.get("/profile",
   authentication(),
-   authorizationation(endPoint.Profile),
+   authorization(endPoint.Profile),
   async (req: Request, res: Response) => {
-    const data = await userService.profile(req.user!, req.params.id as unknown as string);
+    const data = await userService.profile(req.user);
     return successResponse({ res, data });
   }
 );
 
 userRouter.patch('/profile-image' ,
    authentication(TokenTypeEnum.access),
-   authorizationation(endPoint.Profile),
+   authorization(endPoint.Profile),
     cloudFileUpload({
         storageApproach :StorageApproachEnum.MEMORY ,
         validation:fileFieldValidation.image
@@ -66,7 +66,7 @@ const credentials = await userService.rotateToken(
 
 userRouter.post("/logout",
     authentication(),
-    authorizationation(endPoint.Profile),
+    authorization(endPoint.Profile),
      async(req:Request , res:Response , next:NextFunction)=>{
    const status =  await userService.logout(req.body ,req.user, req.decoded as {iat:number , jti:string , sub:string })
     

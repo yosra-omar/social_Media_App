@@ -1,6 +1,6 @@
 import { AnyKeys, DeleteResult, FlattenMaps, PopulateOptions, ProjectionType, QueryOptions, Types, UpdateQuery, UpdateWithAggregationPipeline, UpdateWriteOpResult } from "mongoose";
 import { CreateOptions, HydratedDocument, Model, QueryFilter } from "mongoose";
-import { IUser } from "../../common/interfaces";
+import { IPaginate, IUser } from "../../common/interfaces";
   import { UpdateOptions } from "mongodb";
 import { ReturnsNewDoc } from "mongoose";
 
@@ -61,8 +61,8 @@ export class DataBaseRepository<IRowDoc> {
     }:{
        filter?: QueryFilter<IRowDoc>,
        projection?: ProjectionType<IRowDoc> | null | undefined,
-       options?: QueryOptions<IRowDoc>  & {lean :false}| null | undefined
-    }):Promise<HydratedDocument<IUser>|null >
+       options?: QueryOptions<IRowDoc>  & {lean? :false}| null | undefined
+    }):Promise<HydratedDocument<IRowDoc>|null >
 
      async findOne ({
        filter , 
@@ -71,8 +71,8 @@ export class DataBaseRepository<IRowDoc> {
     }:{
        filter?: QueryFilter<IRowDoc>,
        projection?: ProjectionType<IRowDoc> | null | undefined,
-       options?: QueryOptions<IRowDoc> &{lean:true} | null | undefined
-    }):Promise< null | FlattenMaps<IUser>> 
+       options?: QueryOptions<IRowDoc> &{lean?:true} | null | undefined
+    }):Promise< null | FlattenMaps<IRowDoc>> 
 
 
     async findOne ({
@@ -83,7 +83,7 @@ export class DataBaseRepository<IRowDoc> {
        filter?: QueryFilter<IRowDoc>,
        projection?: ProjectionType<IRowDoc> | null | undefined,
        options?: QueryOptions<IRowDoc> | null | undefined
-    }):Promise< any>{
+    }):Promise<any>{
          const doc = this.model.findOne(filter , projection)
          doc.select("+password");
          if(options?.lean) doc.lean(options.lean)
@@ -102,6 +102,8 @@ export class DataBaseRepository<IRowDoc> {
     }):Promise<HydratedDocument<IRowDoc>[]>{
          const doc = this.model.find(filter , projection)
          if(options?.lean) doc.lean(options.lean)
+         if(options?.skip) doc.skip(options.skip)
+         if(options?.limit) doc.limit(options.limit)
          if(options?.populate) doc.populate(options.populate as PopulateOptions[])
          return await doc.exec()  
     }
@@ -116,11 +118,11 @@ export class DataBaseRepository<IRowDoc> {
         filter?:QueryFilter<IRowDoc>,
         options?: QueryOptions<IRowDoc> & {skip?:number , limit?:number },
         projection?:ProjectionType<IRowDoc> | null | undefined,
-        page?: string | number |  undefined ,
-        size?: string | number |  undefined,
-    }):Promise<any> {
+        page?: number| string  |  undefined ,
+        size?: number| string  |  undefined,
+    }):Promise<IPaginate<IRowDoc>> {
 
-        let count = 0
+        let count: number = -1
         if (Number(page) > 0 ) {
             page = parseInt(page as string)
             size = parseInt(size as string)
@@ -133,9 +135,10 @@ export class DataBaseRepository<IRowDoc> {
 
         return {
         docs,
-        currentPage : Number(page)  ,
-        pageSize : page ? Number(size) : undefined ,
-        pages: page ? Math.ceil(count / Number(size)) : undefined
+        ...(Number(page) > 0 ?{ currentPage : page , 
+            size ,
+            pages :Math.ceil(count/parseInt(size as string))
+        } :{})
         }
     }
 
@@ -178,16 +181,27 @@ export class DataBaseRepository<IRowDoc> {
 
     // update
 
-       async findOneAndUpdate ({
+    async findOneAndUpdate ({
    filter ,
     update,
-    options= {new :true}
+    options= {new :true},
+    populate=[]
     }:{
       filter: QueryFilter<IRowDoc>,
       update: UpdateQuery<IRowDoc>,
-      options?: QueryOptions<IRowDoc> & ReturnsNewDoc
+      options?: QueryOptions<IRowDoc> & ReturnsNewDoc,
+      populate?:PopulateOptions[]
     }):Promise< HydratedDocument<IRowDoc> |null>{
-      return  await this.model.findOneAndUpdate (filter , {...update, $inc:{__v:1}},options)
+        if (Array.isArray(update)) {
+            return  await this.model.findOneAndUpdate (
+            filter ,
+             [
+            ...update,
+            { $set: { __v: { $add: [{ $ifNull: ["$__v", 0] }, 1] } } }
+         ],
+         {new:true,...options,updatePipeline:true}).populate(populate)
+        }
+      return  await this.model.findOneAndUpdate (filter , {...update, $inc:{__v:1}},options).populate(populate)
     }
 
      async findByIdAndUpdate ({
@@ -243,13 +257,12 @@ export class DataBaseRepository<IRowDoc> {
      }):Promise< HydratedDocument<IRowDoc> |null>{
       return  await this.model.findByIdAndDelete( _id )
     }
-
-  async deleteOne({ filter }: { filter: QueryFilter<IRowDoc> & { force?: boolean } }): Promise<DeleteResult> {
- 
-      const result=  await this.model.deleteOne(filter );
-      console.log("filter:", filter, "result:", result);
-        return result;
-    }
+    async deleteOne({
+        filter = {},
+        }: { filter: QueryFilter<IRowDoc> & { force?: boolean };}): Promise<DeleteResult> {
+        const { force, ...rest } = filter;
+        return await this.model.deleteOne(rest as QueryFilter<IRowDoc>);
+        }
 
     async deleteMany ({
    filter ,

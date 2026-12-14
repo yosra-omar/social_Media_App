@@ -1,7 +1,9 @@
+import { Types } from "mongoose"
 import z from "zod"
 
 
 export const generalValidationFields=  {
+    id:z.string().refine((value)=> {return Types.ObjectId.isValid(value)},"Invalid objectId"),
      username:z.string().min(2).max(30),
     email:z.email(),
     password:z.string().regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/),

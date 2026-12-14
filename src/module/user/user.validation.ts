@@ -51,4 +51,6 @@ export const SignupSchema ={
      })
 }
 
-
+export const profileGql= z.strictObject({
+    search:z.string().min(2).optional()
+})

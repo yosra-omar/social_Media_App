@@ -74,10 +74,9 @@ export class TokenService {
        const decoded = jwt.decode(token) as JwtPayload;
        console.log({decoded});
 
-    const payload = decoded as JwtPayload;
+   // const payload = decoded as JwtPayload;
 
-    console.log("AUD:", payload.aud);
-    console.log("SUB:", payload.sub);
+   
         if(!decoded?.aud?.length){
         throw new  BadRequestException("missing token audience");
         }

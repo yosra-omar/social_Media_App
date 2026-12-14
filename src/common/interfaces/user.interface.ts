@@ -12,14 +12,13 @@ export interface IUser {
     bio?: string ,
     slug:string ,
     DOB?: Date ,
-    confirmedAt? : Date ,
-    gender? : GenderEnum,
+     gender? : GenderEnum,
     role : RoleEnum ,
     provider?:ProviderEnum ,
     phone ?: string |undefined ,
     profileImage?: string  | undefined,
     profileCoverImages?: string[] | undefined,
-    createdAt?: Date;
+    createdAt: Date;
     updatedAt?: Date;
     changeCredentialTime?:Date ,
     confirmEmail?: Date ,

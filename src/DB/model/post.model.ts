@@ -1,5 +1,5 @@
 import { HydratedDocument, model, models, Schema, Types } from "mongoose";
-import { AvailabilityEnum } from "../../common/enums";
+import { AvailabilityEnum, ReactionEnum } from "../../common/enums";
 import { IPost, IUser } from "../../common/interfaces";
   
 const  postSchema = new Schema<IPost>({
@@ -10,7 +10,15 @@ const  postSchema = new Schema<IPost>({
      attachments:{type:[String]   },
      availability:{type : String, enum: AvailabilityEnum , default:AvailabilityEnum.PUBLIC},
 
-    likes:[ {type : Types.ObjectId ,ref:"User" }],
+    reactions: {  
+     type:[{
+        _id:false,
+           userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+           react: { type: String, enum: Object.values(ReactionEnum), required: true },
+        }],
+        default: []
+    },
+
     tags:[ {type : Types.ObjectId ,ref:"User" }],
 
     createdBy:{type : Types.ObjectId ,ref:"User" , required:true },
@@ -26,6 +34,15 @@ const  postSchema = new Schema<IPost>({
    strictQuery:true
 })
  
+//post._id => comment.postId
+
+postSchema.virtual("comments",{
+    localField:"_id",
+    foreignField:"postId",
+    ref:"Comment",
+    // اول واحد valid
+    justOne:true
+})
 
  postSchema.pre(["findOne", "find","countDocuments"], function(){
       const query = this.getQuery()

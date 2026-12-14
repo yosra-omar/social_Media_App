@@ -1,6 +1,6 @@
 import express from "express"
 import type { Request , Response , NextFunction } from 'express'
-import { authRouter, userRouter } from "./module"
+import { authRouter, postRouter, schema, userRouter } from "./module"
 import { globalErrorHandler } from "./middleware/error.middleware"
 import { PORT } from "./config/config.service"
 import connectionDB from "./DB/connection.db"
@@ -8,7 +8,10 @@ import { redisService, s3Service } from "./common/service"
 import cors from "cors"
  import { pipeline } from 'node:stream/promises';
 import { successResponse } from "./common/response"
- 
+import { commentRouter } from "./module/comment"
+import { createHandler } from "graphql-http/lib/use/express"
+import { authentication } from "./middleware"
+
   
 const bootstrap = async():Promise<void>=>{
     const app:express.Express = express()
@@ -16,12 +19,15 @@ const bootstrap = async():Promise<void>=>{
     app.use(cors(), express.json())
     app.use("/auth" , authRouter)
     app.use("/user",userRouter)
- //   app.use("/post",postRouter)
+   app.use("/post",postRouter)
+   app.use("/comment", commentRouter)
 
     app.get("/",(req:Request , res:Response , next:NextFunction)=>{  
         res.status(200).json({Message  : "hello from my Social Media App 😊😊"})
     })
 
+   
+    app.all("/graphql",authentication(), createHandler({schema : schema,context: (req) => ({ user: req.raw.user, decoded:req.raw.decoded })}))
 
     app.get("/uploads/*path", async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -64,10 +70,13 @@ const bootstrap = async():Promise<void>=>{
     await connectionDB()
    
      app.use(globalErrorHandler)
+
     app.listen(PORT, ()=>{
         console.log(`Server is running on port 3000 🎉`);
         
     })
+
+     
 }
 
 export default bootstrap

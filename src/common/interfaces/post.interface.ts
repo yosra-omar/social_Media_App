@@ -1,7 +1,11 @@
 import { Types } from "mongoose";
 import { IUser } from "./user.interface";
-import { AvailabilityEnum } from "../enums";
+import { AvailabilityEnum, ReactionEnum } from "../enums";
 
+export interface IReaction {
+  userId: Types.ObjectId | IUser;
+   react: ReactionEnum;
+}
 
 export interface IPost {
 
@@ -9,14 +13,14 @@ export interface IPost {
     content?:string;
     attachments? :string[];
 
-    likes?:Types.ObjectId[] |  IUser[];
+    reactions?: IReaction[];
     tags?:Types.ObjectId[] |  IUser[];
     availability:AvailabilityEnum;
 
     createdBy :Types.ObjectId | IUser,
     updatedBy :Types.ObjectId | IUser,
 
-    createdAt?: Date;
+    createdAt: Date;
     updatedAt?: Date;
     deletedAt?: Date;
     restoredAt?:Date;
