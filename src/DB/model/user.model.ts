@@ -17,6 +17,7 @@ const userSchema = new Schema<IUser>({
     phone :  {type : String } ,
 
     friends:[{type :Types.ObjectId ,ref:"User"}],
+    blockList: [{type: Types.ObjectId,ref:"User"}],
 
     gender:{type :String, enum:GenderEnum , default:GenderEnum.MALE},
     role: {type: String, enum: RoleEnum,default: RoleEnum.USER},

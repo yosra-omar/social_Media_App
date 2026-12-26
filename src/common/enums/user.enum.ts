@@ -12,3 +12,9 @@ export enum ProviderEnum {
     SYSTEM= "SYSTEM" , 
     GOOGLE = "GOOGLE"
 }
+
+export enum FriendRequestEnum {
+    accept= "accept" , 
+    reject = "reject"
+}
+

@@ -6,12 +6,22 @@ import { cloudFileUpload, fileFieldValidation } from "../../common/utils/multer"
 import *as validators from "./post.validation";
 import postService from "./post.service";
 import { PaginateDto, paginationValidationSchema } from "../../common/validation";
-import { ReactPostParamsDto, ReactPostQueryDto, UpdatePostBodyDto, UpdatePostParamsDto } from "./post.dto";
+import { PostIdParamsDto, ReactPostParamsDto, ReactPostQueryDto, UpdatePostBodyDto, UpdatePostParamsDto } from "./post.dto";
 import { commentRouter } from "../comment";
        
 const postRouter = Router();
 postRouter.use("/:postId/comment" , commentRouter)
   
+postRouter.get("/postId",
+    authentication(),
+    validation(validators.PostIdParams),
+       async(req:Request , res:Response , next:NextFunction):Promise<Response>=>{
+   const data =  await  postService.post(req.params as PostIdParamsDto,req.user )
+    
+   return successResponse({res , data})
+}
+)
+
 postRouter.post("/create",
     authentication(),
     cloudFileUpload({validation:fileFieldValidation.image}).array("attachments" , 2),
@@ -32,7 +42,6 @@ postRouter.get("/",
    return successResponse({res , data})
 }
 )
-
 
 postRouter.patch("/:postId",
     authentication(),
@@ -59,6 +68,15 @@ postRouter.get("/:postId/reacts",
     validation(validators.reactPost),
        async(req:Request , res:Response , next:NextFunction):Promise<Response>=>{
    const data =  await  postService.GetPostReact(req.params as ReactPostParamsDto ,req.query as PaginateDto ,req.user)
+    
+   return successResponse({res , data})
+})
+
+postRouter.delete("/:postId",
+    authentication(),
+    validation(validators.PostIdParams),
+       async(req:Request , res:Response , next:NextFunction):Promise<Response>=>{
+   const data =  await  postService.deletePost(req.params as PostIdParamsDto ,req.user)
     
    return successResponse({res , data})
 })

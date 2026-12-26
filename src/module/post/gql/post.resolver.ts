@@ -7,7 +7,7 @@ import { reactOnPostGQL } from "../post.validation"
 import { reactOnPostArgsDto } from "../post.dto"
 
 
-
+//controller GQL
 export class PostResolver {
     private postService:PostService
      constructor(){

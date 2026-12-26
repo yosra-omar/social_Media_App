@@ -56,3 +56,15 @@ export const validation = (schema:SchemaType)=>{
         }
         return true;
  }
+
+  export const SocketValidation = async <T>(schema:ZodType , args:T):Promise<boolean>=>{ 
+
+      const validationResult =  schema.safeParse(args)
+          if(!validationResult.success){
+            throw  new BadRequestException("Validation Error",{
+               issues:validationResult.error.issues.map(issue =>{ 
+              return{ message:issue.message, path:issue.path }
+            })})
+        }
+        return true;
+ }

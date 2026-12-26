@@ -205,6 +205,23 @@ export class S3Service {
     return  await this.client.send(commend);
      }  
 
+     async getPreSignedUrl({
+    Bucket = AWS_BUCKET_NAME,
+    Key,
+    expiresIn = 3600,
+}: {
+    Bucket?: string,
+    Key: string,
+    expiresIn?: number,
+}): Promise<string> {
+    const command = new GetObjectCommand({
+        Bucket,
+        Key,
+    });
+
+    return await getSignedUrl(this.client, command, { expiresIn });
+}
+
        async deleteAsset({
            Bucket= AWS_BUCKET_NAME,
            Key,

@@ -1,6 +1,6 @@
 import express from "express"
 import type { Request , Response , NextFunction } from 'express'
-import { authRouter, postRouter, schema, userRouter } from "./module"
+import { authRouter, chatRouter, postRouter, realTimeGateway, schema, userRouter } from "./module"
 import { globalErrorHandler } from "./middleware/error.middleware"
 import { PORT } from "./config/config.service"
 import connectionDB from "./DB/connection.db"
@@ -11,8 +11,8 @@ import { successResponse } from "./common/response"
 import { commentRouter } from "./module/comment"
 import { createHandler } from "graphql-http/lib/use/express"
 import { authentication } from "./middleware"
-
-  
+import { Server as httpServerType } from "node:http"
+   
 const bootstrap = async():Promise<void>=>{
     const app:express.Express = express()
 
@@ -21,12 +21,12 @@ const bootstrap = async():Promise<void>=>{
     app.use("/user",userRouter)
    app.use("/post",postRouter)
    app.use("/comment", commentRouter)
+   app.use("/chat",  chatRouter)
 
     app.get("/",(req:Request , res:Response , next:NextFunction)=>{  
         res.status(200).json({Message  : "hello from my Social Media App 😊😊"})
     })
-
-   
+ 
     app.all("/graphql",authentication(), createHandler({schema : schema,context: (req) => ({ user: req.raw.user, decoded:req.raw.decoded })}))
 
     app.get("/uploads/*path", async (req: Request, res: Response, next: NextFunction) => {
@@ -71,12 +71,11 @@ const bootstrap = async():Promise<void>=>{
    
      app.use(globalErrorHandler)
 
-    app.listen(PORT, ()=>{
+  const httpServer:httpServerType= app.listen(PORT, ()=>{
         console.log(`Server is running on port 3000 🎉`);
         
     })
-
-     
+    await realTimeGateway.initializeIo(httpServer)
 }
 
 export default bootstrap

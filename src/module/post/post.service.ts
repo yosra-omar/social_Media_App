@@ -2,12 +2,13 @@ import { HydratedDocument, PopulateOptions, Types } from "mongoose";
 import { notificationService, NotificationService, redisService, RedisService, s3Service, S3Service } from "../../common/service";
  import { IPaginate, IPost, IUser } from "../../common/interfaces";
  import {   BadRequestException, NotFoundException } from "../../common/exception";
-import { PostRepository, UserRepository } from "../../DB/repository";
-import { CreatePostBodyDto, ReactPostParamsDto, ReactPostQueryDto, UpdatePostBodyDto, UpdatePostParamsDto } from "./post.dto";
+import { CommentRepository, PostRepository, UserRepository } from "../../DB/repository";
+import { CreatePostBodyDto, PostIdParamsDto, ReactPostParamsDto, ReactPostQueryDto, UpdatePostBodyDto, UpdatePostParamsDto } from "./post.dto";
 import { randomUUID } from "node:crypto";
  import { getAvailability } from "../../common/utils/post";
 import { PaginateDto } from "../../common/validation";
 import { toObjectId } from "../../common/utils/objectId";
+import { realTimeGateway, RealTimeGateway } from "../realtime";
   
  
 export class  PostService {
@@ -20,14 +21,34 @@ export class  PostService {
      private readonly redis :RedisService
     private readonly userRepository  :  UserRepository
     private readonly postRepository  :  PostRepository
+    private readonly commentRepository :   CommentRepository
     private readonly  notification  :  NotificationService
     private readonly  s3 : S3Service
+    private readonly realTime :RealTimeGateway
      constructor(){
+        this.realTime = realTimeGateway
          this.userRepository = new UserRepository() 
         this.postRepository = new PostRepository() 
+        this.commentRepository = new  CommentRepository() 
        this.redis =redisService
         this.s3 = s3Service
         this.notification =  notificationService
+     }
+
+     public async post ({ postId }: PostIdParamsDto, user:HydratedDocument<IUser>):Promise<IPost>{
+         const post = await this.postRepository.findOne({
+            filter:{
+               _id:postId,
+               $or: getAvailability(user),
+              },
+             options:{
+               populate: this.populate
+            }
+         })
+          if (!post) {
+         throw new NotFoundException("fail to find matching post")
+      }
+         return post.toJSON();
      }
 
      public async createPost (data:CreatePostBodyDto,user:HydratedDocument<IUser>):Promise<IPost>{
@@ -159,7 +180,7 @@ export class  PostService {
          update:[
             {
                $set:{
-                  content:content || post.content,
+                  content:content ? { $literal: content } : "$content",
                   updatedBy:user._id,
                   availability: availability||post.availability,
                   attachments:{
@@ -197,8 +218,8 @@ export class  PostService {
             }
             throw new BadRequestException("fail to update Post ☹️")
          }
-
-         if (removeFiles.length) {
+      const toRemove = removeFiles.filter(key => post.attachments?.includes(key))
+         if (toRemove.length) {
                await this.s3.deleteAssets({
                   Keys: removeFiles.map(ele =>{return {Key: ele}})
                })
@@ -249,8 +270,13 @@ export class  PostService {
          if (!post) {
             throw new NotFoundException("Fail to found matching post")
          }
-         console.log(JSON.stringify(post?.reactions, null, 2));
-         return post.toJSON()
+
+         const owner= post.createdBy as HydratedDocument<IUser>
+         const socketIds = await this.redis.getSockets(owner._id)
+         if (socketIds?.length && react && react !== "none") {
+            this.realTime.getIo().to(socketIds).emit("likePost" , {postId , userId:user._id , react})
+         }
+          return post.toJSON()
     }
 
      public async GetPostReact ({ postId }: ReactPostParamsDto,{page , size,search}: PaginateDto,user:HydratedDocument<IUser>):Promise<any>{
@@ -270,19 +296,28 @@ export class  PostService {
 
          return post.reactions;
             }
-    
-//   async deleteProfile(user :HydratedDocument<IUser>){
-//    console.log("deleting user id:", user._id);
 
-//     const account = await this.userRepository.deleteOne({filter: {_id : user._id , force: true} })
-//     if(!account.deletedCount){
-//       throw new NotFoundException("inValid account")
-//     }
-//     await this.s3.deleteFolderByPrefix({prefix:`users/${user._id.toString()}`})
 
-//     return  account;
-//    }
- 
+   public async deletePost({ postId }: PostIdParamsDto, user: HydratedDocument<IUser>,): Promise<{ message: string }> {
+      const post = await this.postRepository.findOne({
+         filter: { _id: postId, createdBy: user._id },
+      });
+
+      if (!post) {
+         throw new NotFoundException('fail to find matching post');
+      }
+
+         await this.commentRepository.deleteMany({
+         filter: { postId: post._id },
+      });
+
+         await this.postRepository.findOneAndDelete({
+         filter: { _id: post._id },
+      });
+
+      await this.s3.deleteFolderByPrefix({ prefix: `Post/${post.folderId}` })
+      return { message: 'post deleted successfully' };
+      }
 }
 
 export default new PostService()

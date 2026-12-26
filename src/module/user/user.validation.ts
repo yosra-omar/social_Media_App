@@ -51,6 +51,19 @@ export const SignupSchema ={
      })
 }
 
+ export const targetIdUserSchema = {
+     params : z.strictObject({
+        targetId: generalValidationFields.id
+     })
+}
+
+
+
+
 export const profileGql= z.strictObject({
     search:z.string().min(2).optional()
+})
+
+export const userProfileGql= z.strictObject({
+    userId:generalValidationFields.id
 })

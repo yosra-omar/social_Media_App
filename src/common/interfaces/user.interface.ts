@@ -22,6 +22,7 @@ export interface IUser {
     updatedAt?: Date;
     changeCredentialTime?:Date ,
     confirmEmail?: Date ,
+    blockList?:Types.ObjectId[] |  IUser[],
     friends?:Types.ObjectId[] |  IUser[],
     deletedAt?: Date ,
     restoredAt?:Date

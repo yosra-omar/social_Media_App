@@ -3,16 +3,20 @@ import type { Request , Response , NextFunction } from 'express'
  import { successResponse } from "../../common/response";
   // import { ILoginResponse } from "../auth/auth.entity";
  import userService from "./user.service";
-import { authentication, authorization } from "../../middleware";
+import { authentication, authorization, validation } from "../../middleware";
 import { endPoint } from "./user.authorization";
 import { StorageApproachEnum, TokenTypeEnum } from "../../common/enums";
 import { cloudFileUpload, fileFieldValidation } from "../../common/utils/multer";
 import { HydratedDocument } from "mongoose";
 import { IUser } from "../../common/interfaces";
-   
+import { chatRouter } from "../chat";
+import  * as validators from "./user.validation";
+import { targetIdUserSchemaDto } from "./user.dto";
+    
 const userRouter = Router();
- 
-userRouter.get("/profile",
+ userRouter.use("/:userId/chat", chatRouter)
+
+userRouter.get("/",
   authentication(),
    authorization(endPoint.Profile),
   async (req: Request, res: Response) => {
@@ -31,7 +35,8 @@ userRouter.patch('/profile-image' ,
     async(req:Request , res:Response , next:NextFunction)=>{
     console.log("FILE:", req.file);
 
-    const data = await userService.profileImage(req.file as Express.Multer.File , req.user as HydratedDocument<IUser>);    return successResponse({res , data})
+    const data = await userService.profileImage(req.file as Express.Multer.File , req.user as HydratedDocument<IUser>);
+        return successResponse({res , data})
 })
 
  userRouter.patch("/profile-image-with-presigned",
@@ -53,7 +58,9 @@ userRouter.patch('/profile-image' ,
     successResponse({res ,data: credentials})
  })
 
- userRouter.post("/rotate-token",
+  
+
+  userRouter.post("/rotate-token",
     authentication(TokenTypeEnum.refresh),
      async(req:Request , res:Response , next:NextFunction)=>{
 const credentials = await userService.rotateToken(
@@ -73,6 +80,56 @@ userRouter.post("/logout",
    return successResponse({res, status:status})
 }
 )
+
+ userRouter.post("/:id/friend-request",
+    authentication(),
+   validation(validators.targetIdUserSchema),
+     async(req:Request , res:Response , next:NextFunction)=>{ 
+    const data = await userService.sendFriendRequest( req.params as targetIdUserSchemaDto, req.user as HydratedDocument<IUser>);
+        return successResponse({res , data})
+ })
+
+ userRouter.delete("/:id/friend-request-cancel",
+    authentication(),
+   validation(validators.targetIdUserSchema),
+     async(req:Request , res:Response , next:NextFunction)=>{ 
+    const data = await userService.friendRequestCancel( req.params as targetIdUserSchemaDto, req.user as HydratedDocument<IUser>);
+        return successResponse({res , data})
+ })
+
+  userRouter.patch("/:id/friend-request/accept",
+    authentication(),
+   validation(validators.targetIdUserSchema),
+     async(req:Request , res:Response , next:NextFunction)=>{ 
+    const data = await userService.acceptRequest( req.params as targetIdUserSchemaDto, req.user as HydratedDocument<IUser>);
+        return successResponse({res , data})
+ })
+
+   userRouter.patch("/:id/friend-request/reject",
+    authentication(),
+   validation(validators.targetIdUserSchema),
+     async(req:Request , res:Response , next:NextFunction)=>{ 
+    const data = await userService.rejectRequest( req.params as targetIdUserSchemaDto, req.user as HydratedDocument<IUser>);
+        return successResponse({res , data})
+ })
+
+  userRouter.post("/:id/block",
+    authentication(),
+   validation(validators.targetIdUserSchema),
+     async(req:Request , res:Response , next:NextFunction)=>{ 
+    const data = await userService.blockUser( req.params as targetIdUserSchemaDto, req.user as HydratedDocument<IUser>);
+        return successResponse({res , data})
+ })
+
+ userRouter.delete("/:Id/unblock",
+   authentication(),
+    validation(validators.targetIdUserSchema),
+   async (req: Request, res: Response) => {
+      const data = await userService.unBlockUser(req.params as targetIdUserSchemaDto, req.user as HydratedDocument<IUser>);
+      return successResponse({ res, data });
+   }
+);
+
 
 userRouter.delete("/",
     authentication(),

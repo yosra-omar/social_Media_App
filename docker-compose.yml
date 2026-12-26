@@ -1,12 +1,13 @@
 services:
-  localstack:
-    image: localstack/localstack
+  minio:
+    image: pgsty/silo
+    command: server /data --console-address ":9001"
+    restart: unless-stopped
     ports:
-      - "4566:4566"
+      - "9000:9000"
+      - "9001:9001"
     environment:
-      - SERVICES=s3
-      - LOCALSTACK_AUTH_TOKEN=${LOCALSTACK_AUTH_TOKEN}
-      - PERSISTENCE=1
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
     volumes:
-      - ./init/create-bucket.sh:/etc/localstack/init/ready.d/create-bucket.sh
-      - ./localstack-data:/var/lib/localstack
+      - ./minio-data:/data

@@ -56,6 +56,12 @@ export const reactPost= {
     })
 }
 
+export const PostIdParams= {
+    params:z.strictObject({
+        postId:generalValidationFields.id
+    })
+}
+
 export const updatePost ={
      params:z.strictObject({
         postId:generalValidationFields.id

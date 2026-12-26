@@ -60,12 +60,49 @@ export const OneUserType:GraphQLObjectType = new GraphQLObjectType({
             }),
        })
 
-export const  profile = new GraphQLNonNull(new GraphQLObjectType({
+export const antherOneUserType:GraphQLObjectType = new GraphQLObjectType({
+            name:"antherOneUserType",
+            fields:()=> ({
+                
+                 _id: {type: new GraphQLNonNull(GraphQLID)},
+                  firstName : {type : new GraphQLNonNull(GraphQLString)} ,
+                  lastName : {type : new GraphQLNonNull(GraphQLString)} ,
+                  slug : {type : new GraphQLNonNull(GraphQLString)} ,
+                  username:{type : GraphQLString} ,
+                  bio: {type : GraphQLString} ,
+
+                 profileImage: {type : GraphQLString}  ,
+              
+             }),
+       })
+       
+  export const  profile = new GraphQLNonNull(new GraphQLObjectType({
      name:"ProfileResponse",
      description:"get profile with GQL",
      fields:{
         message:{type : GraphQLString},
         data:{ type:OneUserType}
       }
+    })
+ )
+
+
+ export const  userProfile = new GraphQLNonNull(new GraphQLObjectType({
+     name:"antherUserProfileResponse",
+     description:"get anther profile with GQL",
+     fields:{
+        message:{type : GraphQLString},
+        data:{ type:antherOneUserType}
+      }
+    })
+ )
+
+  export const  BlockedUsers = new GraphQLNonNull(new GraphQLObjectType({
+     name:"BlockedUsersResponse",
+     description:"get BlockedUsers with GQL",
+     fields:{
+         message: { type: GraphQLString },
+      data: { type: new GraphQLList(new GraphQLNonNull(antherOneUserType)) },
+    },
     })
  )
