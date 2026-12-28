@@ -145,8 +145,7 @@ export class AuthService {
             projection:"email",
             options:{lean: false}
         })
-         console.log({checkUserExist});
-         
+          
         if(checkUserExist){
              throw new ConflictException("user already exist")
         }
@@ -200,8 +199,7 @@ export class AuthService {
      }
      
     public async signupWithGmail(idToken:string , issuer:string){
-        console.log({idToken});
-        const payload = await this.verifyGoogleAccount(idToken)
+         const payload = await this.verifyGoogleAccount(idToken)
          const checkExist = await this.userRepository.findOne({
             filter:{email :payload.email as string}
         })
@@ -262,8 +260,7 @@ export class AuthService {
          
          
     const hashOtp = await this.redis.get( this.redis.otpKey({email ,  subject:EmailEnum.ForgotPassword }))
-            console.log(hashOtp);
-
+ 
         if(!hashOtp){
         throw  new NotFoundException("Expired OTP ☹️")
         }

@@ -9,8 +9,7 @@ export const fileFieldValidation = {
 
 export const fileFilter = (validation : string[] )=>{
     return function (req : Request , file:Express.Multer.File , cb:FileFilterCallback ){
-        console.log(file.mimetype)
-
+ 
         if(!validation.includes(file.mimetype)){
             return cb(new BadRequestException("Invalid File Format"))
         }

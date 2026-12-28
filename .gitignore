@@ -24,7 +24,7 @@ localstack-data/
 
 # Docker
 .docker/
-
+minio-data/
 # Firebase credentials
 src/config/social-media-app-7db58-firebase-adminsdk-fbsvc-54ce526350.json
 # IDE

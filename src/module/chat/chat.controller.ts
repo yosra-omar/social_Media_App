@@ -23,8 +23,7 @@ chatRouter.post("/group",
     authentication(),
     cloudFileUpload({validation:fileFieldValidation.image}).single("attachment"),
      async(req:Request , res:Response , next:NextFunction):Promise<Response>=>{
-      console.log(req.body);
-      
+       
         const chat = await chatService.createGroup(req.body , req.user, req.file as Express.Multer.File)
         return successResponse({res,data:{chat}})
      }

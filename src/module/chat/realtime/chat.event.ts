@@ -20,8 +20,7 @@ export class ChatEvent {
                try {
                 await SocketValidation<{name:string}>(validators.sayHi, data)
                 const result =  this.chatService.sayHi()
-                 console.log({result});
-              socket.emit("sayHi",result );
+               socket.emit("sayHi",result );
             
                } catch (error) {
                 socket.emit("custom_error", error)

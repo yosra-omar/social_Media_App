@@ -34,8 +34,7 @@ export class RealTimeGateway {
               this.io.use(this.authentication)
               
             this.io.on("connection",async(socket: IAuthSocket)=>{
-            //  console.log(socket.data.decoded);
-              console.log({connections:await this.redisService.getSockets(socket.data.user._id )});
+               console.log({connections:await this.redisService.getSockets(socket.data.user._id )});
         
                  chatGateway.registerEvent(socket , this.io)
         

@@ -72,18 +72,13 @@ export class TokenService {
 
     async decodeToken (token:string ,tokenType = TokenTypeEnum.access):Promise<{user: HydratedDocument<IUser> , decoded : JwtPayload}>{
        const decoded = jwt.decode(token) as JwtPayload;
-       console.log({decoded});
-
-   // const payload = decoded as JwtPayload;
-
-   
+ 
         if(!decoded?.aud?.length){
         throw new  BadRequestException("missing token audience");
         }
 
          const [tokenApproach , level] = decoded.aud
-        console.log({tokenApproach, level})
-        if(!tokenApproach || !level){
+         if(!tokenApproach || !level){
             throw new BadRequestException("missing token audience")
         }
     if ( tokenType != tokenApproach as unknown as TokenTypeEnum ) {
@@ -98,8 +93,7 @@ export class TokenService {
 
         const secret = await this.getTokenSignature({tokenType:tokenApproach as unknown as TokenTypeEnum, level:level as unknown as RoleEnum})
        const verifiedData = await this.verifyToken({token, secret})
-         console.log({verifiedData});
-         const user = await this.userRepository.findOne({
+          const user = await this.userRepository.findOne({
             filter: { _id: verifiedData.sub  as string },
          })
 
@@ -129,8 +123,7 @@ export class TokenService {
              jwtid
         }
     });
-          console.log("TOKEN PAYLOAD:", jwt.decode(access_token));  
-      const refresh_token = await this.generateToken({
+       const refresh_token = await this.generateToken({
             payload: {sub :user._id},
             secret:  refreshSignature,
            options: {
