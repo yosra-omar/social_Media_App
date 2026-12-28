@@ -4,7 +4,7 @@ import type { Request , Response , NextFunction } from 'express'
 import { authentication, validation } from "../../middleware";
 import { cloudFileUpload, fileFieldValidation } from "../../common/utils/multer";
 import *as validators from "./comment.validation";
-  import { CreateCommentParamsDto, CreateReplyOnCommentParamsDto, ReactCommentParamsDto, ReactCommentQueryDto } from "./comment.dto";
+  import { CreateCommentParamsDto, CreateReplyOnCommentParamsDto, DeleteCommentParamsDto, ReactCommentParamsDto, ReactCommentQueryDto } from "./comment.dto";
 import { commentService } from "./comment.service";
 import { IComment, IPaginate } from "../../common/interfaces";
 import { PaginateDto } from "../../common/validation";
@@ -42,15 +42,6 @@ commentRouter.patch("/:commentId/react",
    return successResponse({res , data})
 })
 
-commentRouter.patch("/:commentId/react",
-    authentication(),
-    validation(validators.reactComment),
-       async(req:Request , res:Response , next:NextFunction):Promise<Response>=>{
-   const data =  await   commentService.commentReact(req.params as  ReactCommentParamsDto ,req.query as unknown as  ReactCommentQueryDto ,req.user)
-    
-   return successResponse({res , data})
-})
-
 commentRouter.get("/:commentId/replies",
     authentication(),
        async(req:Request , res:Response , next:NextFunction):Promise<Response>=>{
@@ -62,7 +53,7 @@ commentRouter.get("/:commentId/replies",
 commentRouter.delete("/:commentId",
     authentication(),
        async(req:Request , res:Response , next:NextFunction):Promise<Response>=>{
-   const data =  await  commentService.deleteComment(req.params as CreateReplyOnCommentParamsDto, req.user)
+   const data =  await  commentService.deleteComment(req.params as DeleteCommentParamsDto, req.user)
     
    return successResponse({res,status:200 , data})
    })

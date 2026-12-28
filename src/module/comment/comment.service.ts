@@ -65,24 +65,24 @@ export class  CommentService {
          })
       }
 
-      const  comment = await this.commentRepository.createOne({
-         data:{
+      let comment;
+         try {
+         comment = await this.commentRepository.createOne({ 
+          data: {
             createdBy:user._id,
             content :content as string ,
              attachments,
              postId:post._id,
              tags: mentions,
-         }
-      })
-
-         if (!comment) {
-            if (attachments.length) {
-               await this.s3.deleteAssets({
-                  Keys:attachments.map(ele =>{return {Key: ele}})
-               })
             }
-            throw new BadRequestException("fail to create  comment ☹️")
+          });
+         } catch (error) {
+         if (attachments.length) {
+            await this.s3.deleteAssets({ Keys: attachments.map(Key => ({ Key })) });
          }
+         throw error;
+         }
+ 
          if (FCM_Tokens?.length) {
             await this.notification.sendNotifications({
                tokens:FCM_Tokens,
@@ -186,15 +186,32 @@ export class  CommentService {
 
 
        public async commentReact ({ postId,commentId }: ReactCommentParamsDto,{react}:ReactCommentQueryDto ,user:HydratedDocument<IUser>):Promise<IComment>{
+         const post = await this.postRepository.findOne({
+            filter: { _id: postId, $or: getAvailability(user) },
+            });
+            if (!post) throw new NotFoundException("Post not found");
+
             const  comment = await this.commentRepository.findOneAndUpdate({
                filter:{
                   _id: commentId,
-                  postId,
-                  $or:getAvailability(user)
-               },
+                  postId
+                },
                update:{
-                  ...(Number(react) > 0  ? {$addToSet:{likes:user._id}} : {$pull : {likes:user._id}} )
-               }
+                  $set:{
+                     reactions:{
+                         $concatArrays: [
+                       {
+                        $filter: {
+                           input: { $ifNull: ["$reactions", []] },
+                           cond: { $ne: ["$$this.userId", user._id] },
+                        },
+                     },
+                      react ? [{ userId: user._id, type: react }] : [],
+                  ],
+              }
+                  }
+                },
+             options: { new: true, updatePipeline: true },
             })
    
             if (!comment) {

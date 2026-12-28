@@ -33,8 +33,7 @@ userRouter.patch('/profile-image' ,
         validation:fileFieldValidation.image
     }).single("attachment") ,
     async(req:Request , res:Response , next:NextFunction)=>{
-    console.log("FILE:", req.file);
-
+ 
     const data = await userService.profileImage(req.file as Express.Multer.File , req.user as HydratedDocument<IUser>);
         return successResponse({res , data})
 })
@@ -75,13 +74,13 @@ userRouter.post("/logout",
     authentication(),
     authorization(endPoint.Profile),
      async(req:Request , res:Response , next:NextFunction)=>{
-   const status =  await userService.logout(req.body ,req.user, req.decoded as {iat:number , jti:string , sub:string })
+   const status =  await userService.logout(req.body.flag ,req.user, req.decoded as {iat:number , jti:string , sub:string })
     
    return successResponse({res, status:status})
 }
 )
 
- userRouter.post("/:id/friend-request",
+ userRouter.post("/:targetId/friend-request",
     authentication(),
    validation(validators.targetIdUserSchema),
      async(req:Request , res:Response , next:NextFunction)=>{ 
@@ -89,7 +88,7 @@ userRouter.post("/logout",
         return successResponse({res , data})
  })
 
- userRouter.delete("/:id/friend-request-cancel",
+ userRouter.delete("/:targetId/friend-request-cancel",
     authentication(),
    validation(validators.targetIdUserSchema),
      async(req:Request , res:Response , next:NextFunction)=>{ 
@@ -97,7 +96,7 @@ userRouter.post("/logout",
         return successResponse({res , data})
  })
 
-  userRouter.patch("/:id/friend-request/accept",
+  userRouter.patch("/:targetId/friend-request/accept",
     authentication(),
    validation(validators.targetIdUserSchema),
      async(req:Request , res:Response , next:NextFunction)=>{ 
@@ -105,7 +104,7 @@ userRouter.post("/logout",
         return successResponse({res , data})
  })
 
-   userRouter.patch("/:id/friend-request/reject",
+   userRouter.patch("/:targetId/friend-request/reject",
     authentication(),
    validation(validators.targetIdUserSchema),
      async(req:Request , res:Response , next:NextFunction)=>{ 
@@ -113,7 +112,7 @@ userRouter.post("/logout",
         return successResponse({res , data})
  })
 
-  userRouter.post("/:id/block",
+  userRouter.post("/:targetId/block",
     authentication(),
    validation(validators.targetIdUserSchema),
      async(req:Request , res:Response , next:NextFunction)=>{ 
@@ -121,7 +120,7 @@ userRouter.post("/logout",
         return successResponse({res , data})
  })
 
- userRouter.delete("/:Id/unblock",
+ userRouter.delete("/:targetId/unblock",
    authentication(),
     validation(validators.targetIdUserSchema),
    async (req: Request, res: Response) => {

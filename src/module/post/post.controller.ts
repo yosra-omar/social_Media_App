@@ -6,13 +6,13 @@ import { cloudFileUpload, fileFieldValidation } from "../../common/utils/multer"
 import *as validators from "./post.validation";
 import postService from "./post.service";
 import { PaginateDto, paginationValidationSchema } from "../../common/validation";
-import { PostIdParamsDto, ReactPostParamsDto, ReactPostQueryDto, UpdatePostBodyDto, UpdatePostParamsDto } from "./post.dto";
+import { getPostReactsParamsDto, PostIdParamsDto, ReactPostParamsDto, ReactPostQueryDto, UpdatePostBodyDto, UpdatePostParamsDto } from "./post.dto";
 import { commentRouter } from "../comment";
        
 const postRouter = Router();
 postRouter.use("/:postId/comment" , commentRouter)
   
-postRouter.get("/postId",
+postRouter.get("/:postId",
     authentication(),
     validation(validators.PostIdParams),
        async(req:Request , res:Response , next:NextFunction):Promise<Response>=>{
@@ -48,7 +48,7 @@ postRouter.patch("/:postId",
    cloudFileUpload({validation:fileFieldValidation.image}).array("attachments" , 2),
     validation(validators.updatePost),
        async(req:Request , res:Response , next:NextFunction):Promise<Response>=>{
-   const data =  await  postService.updatePost(req.params as UpdatePostParamsDto ,req.body as UpdatePostBodyDto   ,req.user)
+   const data =  await  postService.updatePost(req.params as UpdatePostParamsDto ,{ ...req.body, files: req.files } as UpdatePostBodyDto,req.user)
     
    return successResponse({res , data})
 }
@@ -65,9 +65,9 @@ postRouter.patch("/:postId/react",
 
 postRouter.get("/:postId/reacts",
     authentication(),
-    validation(validators.reactPost),
+    validation(validators.getPostReacts ),
        async(req:Request , res:Response , next:NextFunction):Promise<Response>=>{
-   const data =  await  postService.GetPostReact(req.params as ReactPostParamsDto ,req.query as PaginateDto ,req.user)
+   const data =  await  postService.GetPostReact(req.params as getPostReactsParamsDto ,req.query as PaginateDto ,req.user)
     
    return successResponse({res , data})
 })

@@ -5,8 +5,8 @@
   "main": "index.js",
   "scripts": {
     "start:prod": "cross-env NODE_ENV=production concurrently \"tsc --watch\" \"nodemon dist/index.js\"",
-    "start:dev": "cross-env NODE_ENV=development concurrently \"tsc --watch\" \"nodemon dist/index.js\""
-  },
+    "start:dev": "cross-env NODE_ENV=development concurrently \"tsc --watch\" \"nodemon dist/index.js\"" 
+   },
   "keywords": [],
   "author": "",
   "license": "ISC",
@@ -21,8 +21,11 @@
     "@types/node": "^26.6.6",
     "@types/nodemailer": "^8.0.2",
     "@types/redis": "^4.0.10",
+    "@types/swagger-ui-express": "^4.1.8",
     "concurrently": "^10.0.7",
     "cross-env": "^10.1.0",
+    "swagger-autogen": "^2.23.7",
+    "tsx": "^4.23.16",
     "typescript": "^7.0.2"
   },
   "dependencies": {
@@ -42,7 +45,9 @@
     "multer": "^2.5.0",
     "nodemailer": "^10.6.0",
     "redis": "^6.3.1",
+    "ruru": "^2.0.4",
     "socket.io": "^4.8.4",
+    "swagger-ui-express": "^5.0.1",
     "zod": "^4.6.7"
   }
 }

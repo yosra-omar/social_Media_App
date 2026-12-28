@@ -14,9 +14,8 @@ import { realTimeGateway, RealTimeGateway } from "../realtime";
 export class  PostService {
    private populate :PopulateOptions[]=[
             { path: "reactions.userId", select: "firstName lastName username profileImage" },
-             {path:"createdBy"},
-             {path:"createdBy"},
-             {path:"tags"},
+             { path: "createdBy", select: "firstName lastName username profileImage" },
+               { path: "tags", select: "firstName lastName username profileImage" },
              {path:"comments", populate:[{path:"reply" , populate:[{path: "reply"}]}]}]
      private readonly redis :RedisService
     private readonly userRepository  :  UserRepository
@@ -80,38 +79,43 @@ export class  PostService {
             path:`Post/${folderId}`
          })
       }
-
-      const post = await this.postRepository.createOne({
-         data:{
-            createdBy:user._id,
-            content :content as string ,
-            availability, 
-            folderId,
-            attachments,
-             tags: mentions,
-         }
-      })
-
-         if (!post) {
-            if (attachments.length) {
-               await this.s3.deleteAssets({
-                  Keys:attachments.map(ele =>{return {Key: ele}})
-               })
+let post;
+      try {
+         post = await this.postRepository.createOne({
+            data: {
+               createdBy: user._id,
+               content: content as string,
+               availability,
+               folderId,
+               attachments,
+               tags: mentions,
             }
-            throw new BadRequestException("fail to create Post ☹️")
-         }
-         if (FCM_Tokens?.length) {
-            await this.notification.sendNotifications({
-               tokens:FCM_Tokens,
-               data:{
-                  title:"Post Mention",
-                  body:JSON.stringify({
-                     message:`${user.username} is mention you this post`,
-                     postId :post._id
-                  })
-               }
+         })
+         if (!post) throw new BadRequestException("fail to create Post ☹️")
+      } catch (error) {
+         if (attachments.length) {
+            await this.s3.deleteAssets({
+               Keys: attachments.map(Key => ({ Key }))
             })
          }
+         throw error
+      }
+        if (FCM_Tokens.length) {
+            try {
+               await this.notification.sendNotifications({
+                  tokens: FCM_Tokens,
+                  data: {
+                     title: "Post Mention",
+                     body: JSON.stringify({
+                        message: `${user.username} mentioned you in a post`,
+                        postId: post._id
+                     })
+                  }
+               })
+            } catch (error) {
+               console.error("Failed to send mention notification", error)
+            }
+}
       return  post.toJSON();
    } 
 
@@ -221,7 +225,7 @@ export class  PostService {
       const toRemove = removeFiles.filter(key => post.attachments?.includes(key))
          if (toRemove.length) {
                await this.s3.deleteAssets({
-                  Keys: removeFiles.map(ele =>{return {Key: ele}})
+                  Keys: toRemove.map(ele =>{return {Key: ele}})
                })
          }
 
@@ -288,7 +292,7 @@ export class  PostService {
          filter: { _id: postId, $or: getAvailability(user) },
           projection: {reactions: {$slice: [skip, pageSize]}},
           options: {
-            populate: { path: "reactions.userId", select: "userName profileImage" },
+            populate: { path: "reactions.userId", select: "username profileImage" },
          },
          });
 

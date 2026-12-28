@@ -1,5 +1,6 @@
  import z from "zod"
   import { generalValidationFields } from "../../common/validation"
+import { ReactionEnum } from "../../common/enums"
  
 
 export const createComment ={
@@ -51,6 +52,6 @@ export const reactComment= {
     }),
 
     query:z.strictObject({
-        react:z.coerce.number()
+        react:z.enum(ReactionEnum).optional()
     })
 }

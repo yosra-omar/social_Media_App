@@ -1,7 +1,7 @@
  import z from "zod"
 import { AvailabilityEnum, ReactionEnum } from "../../common/enums"
 import { Types } from "mongoose"
-import { generalValidationFields } from "../../common/validation"
+import { generalValidationFields, paginationValidationSchema } from "../../common/validation"
 import { fileFieldValidation } from "../../common/utils/multer"
 
 
@@ -55,12 +55,17 @@ export const reactPost= {
      react: z.enum([...Object.values(ReactionEnum), "none"]).optional(),
     })
 }
-
 export const PostIdParams= {
     params:z.strictObject({
         postId:generalValidationFields.id
     })
 }
+
+export const getPostReacts = {
+   params: PostIdParams.params,
+   query: paginationValidationSchema.query,
+}
+
 
 export const updatePost ={
      params:z.strictObject({

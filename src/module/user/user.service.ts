@@ -28,7 +28,7 @@ export class  UserService {
      }
 
     public async profile(user: HydratedDocument<IUser> ):Promise<{user:IUser , groups:HydratedDocument<IChat>[]}>{
-      await user.populate([{path:"friends"}])
+      await user.populate([{ path: "friends", select: "firstName lastName slug username profileImage" }])
       const groups = await this.chatRepository.find({filter:{type:ChatEnum.ovm,participants:{$in :[user._id]}}})
     const userData: any = user.toJSON();
 
@@ -90,7 +90,7 @@ export class  UserService {
          }
     const {Key}= await this.s3.uploadLargeAsset({
         file,
-        path: `Users/${user._id.toString()}/profile`,
+        path: `users/${user._id.toString()}/profile`,
         storageApproach:StorageApproachEnum.DISK
     });
  
@@ -110,7 +110,7 @@ export class  UserService {
 
     // user.profileImage = await this.s3Service.uploadAsset({
     //     file,
-    //     path: `Users/${user._id.toString()}/profile`,
+    //     path: `users/${user._id.toString()}/profile`,
     //     storageApproach:StorageApproachEnum.DISK
     // });
       await user.save()
@@ -152,10 +152,9 @@ export class  UserService {
          jti,
          ttl:iat+REFRESH_TOKEN_EXPIRES_IN
       })
-       await this.tokenService.createLoginCredentials(user , issuer)
+      return await this.tokenService.createLoginCredentials(user , issuer)
 
-        return {user  , issuer};
-   } 
+    } 
 
   async logout(flag: LogoutEnum,user :HydratedDocument<IUser>,{iat , jti ,  sub }:{iat:number , jti:string , sub:string } ):Promise<number>{
       let status=200;
@@ -320,11 +319,20 @@ export class  UserService {
 
   async deleteProfile(user :HydratedDocument<IUser>){
  
+    await this.userRepository.updateMany({
+      filter: { $or: [{ friends: user._id }, { blockList: user._id }] },
+      update: { $pull: { friends: user._id, blockList: user._id } },
+   });
+
+   //   نمسح الطلبات اللي بعتنها أو استقبنلها
+   await this.friendRequestRepository.deleteMany({
+      filter: { $or: [{ from: user._id }, { to: user._id }] },
+   });
     const account = await this.userRepository.deleteOne({filter: {_id : user._id,force: true  } })
   if (account.deletedCount === 0) {
       throw new NotFoundException("inValid account")
     }
-    await this.s3.deleteFolderByPrefix({prefix:`Users/${user._id.toString()}`})
+    await this.s3.deleteFolderByPrefix({prefix:`users/${user._id.toString()}`})
 
     return  account;
    }

@@ -12,10 +12,11 @@ import { commentRouter } from "./module/comment"
 import { createHandler } from "graphql-http/lib/use/express"
 import { authentication } from "./middleware"
 import { Server as httpServerType } from "node:http"
-   
+ 
 const bootstrap = async():Promise<void>=>{
     const app:express.Express = express()
-
+ 
+ // Router
     app.use(cors(), express.json())
     app.use("/auth" , authRouter)
     app.use("/user",userRouter)
